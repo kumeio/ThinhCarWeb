@@ -1,0 +1,363 @@
+@model ThinhCarWeb.Controllers.CustomerDashboardViewModel
+@{
+    ViewData["Title"] = "Tài khoản của tôi";
+
+    string BadgeClass(string status) => status switch
+    {
+        "Confirmed" => "tc-status-reserved",
+        "Completed" => "tc-status-available",
+        "Cancelled" => "tc-status-sold",
+        _ => "tc-status-pending"
+    };
+}
+
+<div class="tm-section tm-container-inner">
+    <h2 class="tm-section-title" style="margin-bottom:6px;">Xin chào, @User.Identity!.Name</h2>
+    <p style="color:#888;margin-bottom:26px;">Đây là thông tin đơn hàng và xe đang thuê của riêng bạn.</p>
+
+    <div class="tc-dash-tabs">
+        <button type="button" class="tc-dash-tab active" data-tab="orders">
+            Đơn đặt cọc xe <span class="tc-dash-count">@Model.Orders.Count</span>
+        </button>
+        <button type="button" class="tc-dash-tab" data-tab="rentals">
+            Xe đang thuê <span class="tc-dash-count">@Model.Rentals.Count</span>
+        </button>
+        <button type="button" class="tc-dash-tab" data-tab="testdrives">
+            Lịch lái thử <span class="tc-dash-count">@Model.TestDrives.Count</span>
+        </button>
+        <button type="button" class="tc-dash-tab" data-tab="usedcars">
+            Xe cũ của tôi <span class="tc-dash-count">@Model.MyUsedCarListings.Count</span>
+        </button>
+        <button type="button" class="tc-dash-tab" data-tab="messages">
+            Câu hỏi của tôi <span class="tc-dash-count">@Model.MyMessages.Count</span>
+        </button>
+        <button type="button" class="tc-dash-tab" data-tab="notifications">
+            Thông báo
+            @{ var unread = Model.Notifications.Count(n => !n.IsRead); }
+            <span class="tc-dash-count @(unread > 0 ? "tc-dash-count-alert" : "")">@Model.Notifications.Count</span>
+        </button>
+    </div>
+
+    <div class="tc-dash-panel" id="tc-panel-orders">
+        @if (Model.Orders.Count == 0)
+        {
+            <p class="tc-dash-empty">Bạn chưa có đơn đặt cọc mua xe nào. <a asp-controller="Home" asp-action="Index">Khám phá xe ngay</a>.</p>
+        }
+        else
+        {
+            <div class="tc-dash-list">
+                @foreach (var b in Model.Orders)
+                {
+                    <div class="tc-dash-card">
+                        <img src="~/@(b.Product?.ImageUrl ?? "img/dummy-img.png")" class="tc-dash-img" alt="@b.Product?.Name" />
+                        <div class="tc-dash-info">
+                            <div class="tc-dash-title-row">
+                                <strong>@(b.Product?.Name ?? "Xe không xác định")</strong>
+                                <span class="tc-status-badge @BadgeClass(b.Status)">@b.StatusLabel</span>
+                            </div>
+                            <p class="tc-dash-meta">Mã đơn #@b.Id &middot; Đặt ngày @b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                            @if (!string.IsNullOrWhiteSpace(b.Note))
+                            {
+                                <p class="tc-dash-note">Ghi chú: @b.Note</p>
+                            }
+                        </div>
+                        @if (b.Product != null)
+                        {
+                            <a asp-controller="Home" asp-action="ProductDetails" asp-route-id="@b.ProductId" class="tm-btn tm-btn-default tc-btn-outline tc-dash-action">Xem xe</a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="tc-dash-panel" id="tc-panel-rentals" style="display:none;">
+        @if (Model.Rentals.Count == 0)
+        {
+            <p class="tc-dash-empty">Bạn chưa thuê xe nào tại THINHCAR.</p>
+        }
+        else
+        {
+            <div class="tc-dash-list">
+                @foreach (var b in Model.Rentals)
+                {
+                    <div class="tc-dash-card">
+                        <img src="~/@(b.Product?.ImageUrl ?? "img/dummy-img.png")" class="tc-dash-img" alt="@b.Product?.Name" />
+                        <div class="tc-dash-info">
+                            <div class="tc-dash-title-row">
+                                <strong>@(b.Product?.Name ?? "Xe không xác định")</strong>
+                                <span class="tc-status-badge @BadgeClass(b.Status)">@b.StatusLabel</span>
+                            </div>
+                            <p class="tc-dash-meta">Mã đơn #@b.Id &middot; Gửi yêu cầu ngày @b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                            @if (b.RentStartDate.HasValue && b.RentEndDate.HasValue)
+                            {
+                                <p class="tc-dash-meta">
+                                    Thời hạn thuê: <strong>@b.RentStartDate.Value.ToString("dd/MM/yyyy")</strong>
+                                    &rarr; <strong>@b.RentEndDate.Value.ToString("dd/MM/yyyy")</strong>
+                                    (@b.RentDurationDays ngày)
+                                </p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(b.Note))
+                            {
+                                <p class="tc-dash-note">Ghi chú: @b.Note</p>
+                            }
+                        </div>
+                        @if (b.Product != null)
+                        {
+                            <a asp-controller="Home" asp-action="ProductDetails" asp-route-id="@b.ProductId" class="tm-btn tm-btn-default tc-btn-outline tc-dash-action">Xem xe</a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="tc-dash-panel" id="tc-panel-testdrives" style="display:none;">
+        @if (Model.TestDrives.Count == 0)
+        {
+            <p class="tc-dash-empty">Bạn chưa đặt lịch lái thử nào.</p>
+        }
+        else
+        {
+            <div class="tc-dash-list">
+                @foreach (var b in Model.TestDrives)
+                {
+                    <div class="tc-dash-card">
+                        <img src="~/@(b.Product?.ImageUrl ?? "img/dummy-img.png")" class="tc-dash-img" alt="@b.Product?.Name" />
+                        <div class="tc-dash-info">
+                            <div class="tc-dash-title-row">
+                                <strong>@(b.Product?.Name ?? "Xe không xác định")</strong>
+                                <span class="tc-status-badge @BadgeClass(b.Status)">@b.StatusLabel</span>
+                            </div>
+                            <p class="tc-dash-meta">
+                                Mã đơn #@b.Id
+                                @if (b.PreferredDate.HasValue)
+                                {
+                                    <text>&middot; Ngày hẹn: @b.PreferredDate.Value.ToString("dd/MM/yyyy HH:mm")</text>
+                                }
+                            </p>
+                        </div>
+                        @if (b.Product != null)
+                        {
+                            <a asp-controller="Home" asp-action="ProductDetails" asp-route-id="@b.ProductId" class="tm-btn tm-btn-default tc-btn-outline tc-dash-action">Xem xe</a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="tc-dash-panel" id="tc-panel-usedcars" style="display:none;">
+        @if (Model.MyUsedCarListings.Count == 0)
+        {
+            <p class="tc-dash-empty">Bạn chưa đăng tin bán xe cũ nào. <a asp-controller="UsedCar" asp-action="Create">Đăng bán xe cũ ngay</a>.</p>
+        }
+        else
+        {
+            <div class="tc-dash-list">
+                @foreach (var u in Model.MyUsedCarListings)
+                {
+                    string ucBadge = u.Status switch
+                    {
+                        "Negotiating" => "tc-status-reserved",
+                        "Confirmed" or "Approved" => "tc-status-available",
+                        "Sold" => "tc-status-sold",
+                        "DealFailed" or "Rejected" => "tc-status-sold",
+                        _ => "tc-status-pending"
+                    };
+                    <div class="tc-dash-card">
+                        <img src="~/@(u.Images.OrderBy(i => i.SortOrder).FirstOrDefault()?.ImageUrl ?? "img/dummy-img.png")" class="tc-dash-img" alt="@u.CarName" />
+                        <div class="tc-dash-info">
+                            <div class="tc-dash-title-row">
+                                <strong>@u.CarName (@u.Year)</strong>
+                                <span class="tc-status-badge @ucBadge">@u.StatusLabel</span>
+                            </div>
+                            <p class="tc-dash-meta">Hãng: @u.Brand &middot; Giá đề xuất: @u.AskingPriceFormatted &middot; Đăng ngày @u.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                            @if (u.Status == "DealFailed" && !string.IsNullOrWhiteSpace(u.RejectReason))
+                            {
+                                <p class="tc-dash-note">Lý do từ chối: @u.RejectReason</p>
+                            }
+                            @if (u.Status == "Negotiating" && u.CurrentOfferBy == "Admin")
+                            {
+                                <div class="tc-offer-box">
+                                    <p class="tc-dash-note"><strong>THINHCAR đề xuất giá:</strong> @u.CurrentOfferPriceFormatted</p>
+                                    <div class="tc-offer-actions">
+                                        <form asp-action="RespondUsedCarOffer" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@u.Id" />
+                                            <input type="hidden" name="action" value="Accept" />
+                                            <button type="submit" class="tm-btn tm-btn-default tc-btn-accept">Đồng ý</button>
+                                        </form>
+                                        <form asp-action="RespondUsedCarOffer" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@u.Id" />
+                                            <input type="hidden" name="action" value="Reject" />
+                                            <button type="submit" class="tm-btn tm-btn-default tc-btn-outline">Từ chối</button>
+                                        </form>
+                                        <form asp-action="RespondUsedCarOffer" method="post" class="tc-counter-form">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@u.Id" />
+                                            <input type="hidden" name="action" value="Counter" />
+                                            <input type="number" name="counterPrice" class="tc-counter-input" placeholder="Đề xuất giá khác (VNĐ)" required />
+                                            <button type="submit" class="tm-btn tm-btn-default tc-btn-outline">Trả giá lại</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        @if (u.Status is "Confirmed" or "Sold" && u.ProductId.HasValue)
+                        {
+                            <a asp-controller="Home" asp-action="ProductDetails" asp-route-id="@u.ProductId" class="tm-btn tm-btn-default tc-btn-outline tc-dash-action">Xem tin đăng</a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="tc-dash-panel" id="tc-panel-messages" style="display:none;">
+        @if (Model.MyMessages.Count == 0)
+        {
+            <p class="tc-dash-empty">Bạn chưa gửi câu hỏi/thắc mắc nào. <a asp-controller="Home" asp-action="Contact">Gửi liên hệ ngay</a>.</p>
+        }
+        else
+        {
+            <div class="tc-dash-list">
+                @foreach (var m in Model.MyMessages)
+                {
+                    <div class="tc-dash-card" style="align-items:flex-start;">
+                        <div class="tc-dash-info">
+                            <div class="tc-dash-title-row">
+                                <strong>Câu hỏi ngày @m.CreatedAt.ToString("dd/MM/yyyy HH:mm")</strong>
+                                @if (!string.IsNullOrWhiteSpace(m.Reply))
+                                {
+                                    <span class="tc-status-badge tc-status-available">Đã trả lời</span>
+                                }
+                                else
+                                {
+                                    <span class="tc-status-badge tc-status-pending">Chờ phản hồi</span>
+                                }
+                            </div>
+                            <p class="tc-dash-meta">@m.Message</p>
+                            @if (!string.IsNullOrWhiteSpace(m.Reply))
+                            {
+                                <p class="tc-dash-note">
+                                    <strong>THINHCAR phản hồi</strong> (@m.RepliedAt?.ToString("dd/MM/yyyy HH:mm")): @m.Reply
+                                </p>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="tc-dash-panel" id="tc-panel-notifications" style="display:none;">
+        @if (Model.Notifications.Count > 0)
+        {
+            <form asp-action="MarkAllNotificationsRead" method="post" style="margin-bottom:14px;">
+                <button type="submit" class="tm-btn tm-btn-default tc-btn-outline" style="font-size:12.5px;padding:6px 14px;">Đánh dấu tất cả đã đọc</button>
+            </form>
+        }
+        @if (Model.Notifications.Count == 0)
+        {
+            <p class="tc-dash-empty">Bạn chưa có thông báo nào.</p>
+        }
+        else
+        {
+            <div class="tc-dash-list">
+                @foreach (var n in Model.Notifications)
+                {
+                    <a asp-action="GoToNotification" asp-route-id="@n.Id" class="tc-dash-card tc-notif-card @(n.IsRead ? "" : "tc-notif-unread")">
+                        <div class="tc-notif-icon"><i class="fa @n.IconClass"></i></div>
+                        <div class="tc-dash-info">
+                            <div class="tc-dash-title-row">
+                                <strong>@n.Title</strong>
+                                @if (!n.IsRead)
+                                {
+                                    <span class="tc-status-badge tc-status-reserved">Mới</span>
+                                }
+                            </div>
+                            <p class="tc-dash-meta">@n.Message</p>
+                            <p class="tc-dash-meta">@n.TimeAgo</p>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .tc-dash-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; border-bottom:1px solid #eee; padding-bottom:0; }
+        .tc-dash-tab { background:#f4f6f4; border:none; border-radius:6px 6px 0 0; padding:10px 18px; font-family:'Open Sans',sans-serif; font-size:13.5px; font-weight:700; color:#666; cursor:pointer; }
+        .tc-dash-tab.active { background:#2e7d32; color:#fff; }
+        .tc-dash-count { background:rgba(255,255,255,0.35); border-radius:20px; padding:1px 8px; margin-left:6px; font-size:11.5px; }
+        .tc-dash-tab:not(.active) .tc-dash-count { background:#e0e0e0; color:#555; }
+
+        .tc-dash-list { display:flex; flex-direction:column; gap:14px; }
+        .tc-dash-card { display:flex; flex-wrap:wrap; align-items:center; gap:16px; background:#fff; border-radius:8px; padding:14px 18px; box-shadow:0 2px 14px rgba(0,0,0,0.06); }
+        .tc-dash-img { width:120px; height:80px; object-fit:cover; border-radius:6px; flex-shrink:0; }
+        .tc-dash-info { flex:1 1 260px; min-width:0; }
+        .tc-dash-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:4px; }
+        .tc-dash-meta { color:#888; font-size:12.5px; margin-bottom:2px; }
+        .tc-dash-note { color:#555; font-size:12.5px; font-style:italic; }
+        .tc-dash-action { flex-shrink:0; }
+        .tc-dash-empty { color:#888; padding:30px 0; text-align:center; }
+
+        .tc-status-badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; vertical-align:middle; }
+        .tc-status-available { background:#e6f4ea; color:#1b5e20; }
+        .tc-status-reserved { background:#fff8e1; color:#a35c00; }
+        .tc-status-sold { background:#fdecea; color:#b71c1c; }
+        .tc-status-pending { background:#eceff1; color:#455a64; }
+
+        .tc-dash-count-alert { background:#e53935 !important; color:#fff !important; }
+
+        .tc-offer-box { background:#f4faf4; border:1px solid #dcecdc; border-radius:6px; padding:10px 12px; margin-top:8px; }
+        .tc-offer-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+        .tc-offer-actions .tm-btn { font-size:12px; padding:6px 14px; }
+        .tc-btn-accept { background:#2e7d32; color:#fff; }
+        .tc-counter-form { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .tc-counter-input { border:1px solid #ccc; border-radius:4px; padding:5px 8px; font-size:12.5px; width:170px; }
+
+        .tc-notif-card { text-decoration:none; color:inherit; cursor:pointer; transition:box-shadow .15s; }
+        .tc-notif-card:hover { box-shadow:0 4px 18px rgba(0,0,0,0.1); }
+        .tc-notif-unread { border-left:4px solid #2e7d32; background:#f4faf4; }
+        .tc-notif-icon { width:42px; height:42px; border-radius:50%; background:#eef5ee; color:#2e7d32; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:16px; }
+
+        @@media (max-width: 575px) {
+            .tc-dash-card { flex-direction:column; align-items:stretch; text-align:center; }
+            .tc-dash-img { width:100%; height:150px; }
+            .tc-dash-title-row { justify-content:center; }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function tcActivateTab(tabKey) {
+            var tab = document.querySelector('.tc-dash-tab[data-tab="' + tabKey + '"]');
+            var panel = document.getElementById('tc-panel-' + tabKey);
+            if (!tab || !panel) return false;
+            document.querySelectorAll('.tc-dash-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tc-dash-panel').forEach(p => p.style.display = 'none');
+            tab.classList.add('active');
+            panel.style.display = '';
+            return true;
+        }
+
+        document.querySelectorAll('.tc-dash-tab').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                tcActivateTab(tab.dataset.tab);
+            });
+        });
+
+        // Khi bấm vào 1 thông báo (vd link "/Dashboard#usedcars", "/Dashboard#messages"),
+        // tự động mở đúng tab tương ứng thay vì luôn hiện tab mặc định "Đơn đặt cọc xe".
+        var tcHashTab = (window.location.hash || '').replace('#', '');
+        if (tcHashTab) {
+            tcActivateTab(tcHashTab);
+        }
+    </script>
+}

@@ -1,0 +1,89 @@
+@model List<Booking>
+@{
+    ViewData["Title"] = "Đặt lịch & Đơn hàng";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Danh sách đặt lịch lái thử / đặt cọc mua xe / thuê xe (@Model.Count)</h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover text-nowrap align-middle">
+            <thead>
+                <tr>
+                    <th>Loại yêu cầu</th>
+                    <th>Xe</th>
+                    <th>Khách hàng</th>
+                    <th>Điện thoại</th>
+                    <th>Ngày hẹn / Thời hạn thuê</th>
+                    <th>Ghi chú</th>
+                    <th>Trạng thái</th>
+                    <th>Thời gian gửi</th>
+                    <th style="width:230px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td>
+                            @if (b.Type == "Purchase")
+                            {
+                                <span class="badge text-bg-primary">@b.TypeLabel</span>
+                            }
+                            else if (b.Type == "Rent")
+                            {
+                                <span class="badge text-bg-success">@b.TypeLabel</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-info">@b.TypeLabel</span>
+                            }
+                        </td>
+                        <td>@(b.Product?.Name ?? "(Xe đã bị xóa)")</td>
+                        <td>@b.CustomerName</td>
+                        <td>@b.Phone</td>
+                        <td>
+                            @if (b.Type == "Rent" && b.RentStartDate.HasValue && b.RentEndDate.HasValue)
+                            {
+                                @($"{b.RentStartDate.Value:dd/MM/yyyy} → {b.RentEndDate.Value:dd/MM/yyyy} ({b.RentDurationDays} ngày)")
+                            }
+                            else
+                            {
+                                @(b.PreferredDate?.ToString("dd/MM/yyyy HH:mm") ?? "-")
+                            }
+                        </td>
+                        <td style="max-width:220px;white-space:normal;">@b.Note</td>
+                        <td>
+                            @{
+                                var badge = b.Status switch { "Confirmed" => "text-bg-primary", "Completed" => "text-bg-success", "Cancelled" => "text-bg-secondary", _ => "text-bg-warning" };
+                            }
+                            <span class="badge @badge">@b.StatusLabel</span>
+                        </td>
+                        <td>@b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <form asp-action="UpdateStatus" asp-route-id="@b.Id" method="post" style="display:inline-flex;gap:4px;">
+                                @Html.AntiForgeryToken()
+                                <select name="status" class="form-select form-select-sm" style="width:auto;">
+                                    <option value="Pending" selected="@(b.Status == "Pending")">Chờ xử lý</option>
+                                    <option value="Confirmed" selected="@(b.Status == "Confirmed")">Đã xác nhận</option>
+                                    <option value="Completed" selected="@(b.Status == "Completed")">Hoàn tất</option>
+                                    <option value="Cancelled" selected="@(b.Status == "Cancelled")">Đã hủy</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-check2"></i></button>
+                            </form>
+                            <form asp-action="Delete" asp-route-id="@b.Id" method="post" style="display:inline;" onsubmit="return confirm('Xóa yêu cầu này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">Chưa có yêu cầu nào.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

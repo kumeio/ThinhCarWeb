@@ -1,0 +1,216 @@
+@model Product
+@{
+    ViewData["Title"] = Model.Name;
+    var related = ViewBag.Related as List<Product> ?? new List<Product>();
+    var gallery = Model.Images != null && Model.Images.Count > 0
+        ? Model.Images.OrderBy(i => i.SortOrder).Select(i => i.ImageUrl).ToList()
+        : new List<string> { Model.ImageUrl };
+}
+
+<div class="tm-section tm-container-inner">
+    <div class="row">
+        <div class="col-md-6">
+            <figure class="tm-description-figure">
+                <img id="tc-main-image" src="~/@gallery[0]" alt="@Model.Name" class="img-fluid" style="width:100%;border-radius:6px;" />
+            </figure>
+            @if (gallery.Count > 1)
+            {
+                <div class="tc-thumb-row">
+                    @foreach (var img in gallery)
+                    {
+                        <img src="~/@img" class="tc-thumb-img" onclick="document.getElementById('tc-main-image').src=this.src" />
+                    }
+                </div>
+            }
+        </div>
+        <div class="col-md-6">
+            <div class="tm-description-box">
+                <h4 class="tm-gallery-title">@Model.Name
+                    @{
+                        var badgeClass = Model.Status switch { "Reserved" => "tc-status-reserved", "Sold" => "tc-status-sold", _ => "tc-status-available" };
+                    }
+                    <span class="tc-status-badge @badgeClass">@Model.StatusLabel</span>
+                </h4>
+                <p style="color:#999;font-size:13px;margin-bottom:10px;">Danh mục: @Model.CategoryLabel &middot; Hãng: @Model.Brand</p>
+                <p class="tm-mb-45">@Model.Description</p>
+                <p class="tm-gallery-price" style="font-size:22px;">@Model.PriceFormatted</p>
+
+                <table class="tc-spec-table">
+                    <tr><td>Năm sản xuất</td><td>@Model.Year</td></tr>
+                    <tr><td>Tình trạng</td><td>@Model.Condition</td></tr>
+                    <tr><td>Số km đã đi</td><td>@Model.MileageFormatted</td></tr>
+                    <tr><td>Nhiên liệu</td><td>@Model.FuelType</td></tr>
+                    <tr><td>Hộp số</td><td>@Model.Transmission</td></tr>
+                    <tr><td>Số chỗ ngồi</td><td>@Model.SeatCount</td></tr>
+                    <tr><td>Màu sắc</td><td>@Model.Color</td></tr>
+                    <tr><td>Xuất xứ</td><td>@Model.Origin</td></tr>
+                </table>
+
+                <div class="tc-detail-actions">
+                    <button type="button" class="tm-btn tm-btn-default" onclick="document.getElementById('tc-booking-testdrive').scrollIntoView({behavior:'smooth'})">Đặt lịch lái thử</button>
+                    <button type="button" class="tm-btn tm-btn-default tc-btn-outline" onclick="document.getElementById('tc-booking-purchase').scrollIntoView({behavior:'smooth'})">Đặt cọc mua xe</button>
+                    <button type="button" class="tm-btn tm-btn-default tc-btn-outline" onclick="document.getElementById('tc-booking-rent').scrollIntoView({behavior:'smooth'})">Thuê xe</button>
+                    <a asp-action="Contact" class="tm-btn tm-btn-default tc-btn-outline">Liên hệ tư vấn</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="tm-section tm-container-inner">
+    <h4 class="tm-gallery-title tc-section-heading">Tính toán trả góp</h4>
+    <div class="row tc-finance-box">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="tc-form-label">Số tiền trả trước (VNĐ)</label>
+                <input type="number" id="tc-down-payment" class="tc-search-input" style="width:100%;" value="@((Model.Price * 0.3m).ToString("0"))" />
+            </div>
+            <div class="mb-3">
+                <label class="tc-form-label">Lãi suất năm (%)</label>
+                <input type="number" id="tc-interest-rate" class="tc-search-input" style="width:100%;" value="8" step="0.1" />
+            </div>
+            <div class="mb-3">
+                <label class="tc-form-label">Thời hạn vay (tháng)</label>
+                <select id="tc-loan-term" class="tc-search-select" style="width:100%;">
+                    <option value="12">12 tháng</option>
+                    <option value="24">24 tháng</option>
+                    <option value="36" selected>36 tháng</option>
+                    <option value="48">48 tháng</option>
+                    <option value="60">60 tháng</option>
+                </select>
+            </div>
+            <button type="button" id="tc-calc-btn" class="tm-btn tm-btn-default">Tính trả góp</button>
+        </div>
+        <div class="col-md-6">
+            <div class="tc-finance-result">
+                <p>Giá xe: <strong>@Model.PriceFormatted</strong></p>
+                <p>Số tiền cần vay: <strong id="tc-loan-amount">-</strong></p>
+                <p>Trả hàng tháng (ước tính): <strong id="tc-monthly-payment" style="font-size:20px;color:#2e7d32;">-</strong></p>
+                <p style="font-size:12px;color:#999;">*Chỉ mang tính chất tham khảo, lãi suất và điều kiện vay thực tế tùy theo ngân hàng liên kết.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="tm-section tm-container-inner" id="tc-booking-testdrive">
+    <h4 class="tm-gallery-title tc-section-heading">Đặt lịch lái thử</h4>
+    <form asp-controller="Booking" asp-action="Create" method="post" class="tc-booking-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ProductId" value="@Model.Id" />
+        <input type="hidden" name="Type" value="TestDrive" />
+        <div class="tc-search-row">
+            <input type="text" name="CustomerName" class="tc-search-input" placeholder="Họ tên *" required />
+            <input type="text" name="Phone" class="tc-search-input" placeholder="Số điện thoại *" required />
+            <input type="email" name="Email" class="tc-search-input" placeholder="Email" />
+        </div>
+        <div class="tc-search-row">
+            <input type="datetime-local" name="PreferredDate" class="tc-search-input" />
+            <input type="text" name="Note" class="tc-search-input" style="flex:2 1 300px;" placeholder="Ghi chú (địa điểm mong muốn...)" />
+            <button type="submit" class="tm-btn tm-btn-default">Gửi yêu cầu lái thử</button>
+        </div>
+    </form>
+</div>
+
+<div class="tm-section tm-container-inner" id="tc-booking-purchase">
+    <h4 class="tm-gallery-title tc-section-heading">Đặt cọc mua xe</h4>
+    <form asp-controller="Booking" asp-action="Create" method="post" class="tc-booking-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ProductId" value="@Model.Id" />
+        <input type="hidden" name="Type" value="Purchase" />
+        <div class="tc-search-row">
+            <input type="text" name="CustomerName" class="tc-search-input" placeholder="Họ tên *" required />
+            <input type="text" name="Phone" class="tc-search-input" placeholder="Số điện thoại *" required />
+            <input type="email" name="Email" class="tc-search-input" placeholder="Email" />
+        </div>
+        <div class="tc-search-row">
+            <input type="text" name="Note" class="tc-search-input" style="flex:2 1 300px;" placeholder="Ghi chú (màu xe, hình thức thanh toán...)" />
+            <button type="submit" class="tm-btn tm-btn-default">Gửi yêu cầu đặt cọc</button>
+        </div>
+    </form>
+</div>
+
+<div class="tm-section tm-container-inner" id="tc-booking-rent">
+    <h4 class="tm-gallery-title tc-section-heading">Thuê xe</h4>
+    <form asp-controller="Booking" asp-action="Create" method="post" class="tc-booking-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ProductId" value="@Model.Id" />
+        <input type="hidden" name="Type" value="Rent" />
+        <div class="tc-search-row">
+            <input type="text" name="CustomerName" class="tc-search-input" placeholder="Họ tên *" required />
+            <input type="text" name="Phone" class="tc-search-input" placeholder="Số điện thoại *" required />
+            <input type="email" name="Email" class="tc-search-input" placeholder="Email" />
+        </div>
+        <div class="tc-search-row">
+            <label class="tc-form-label" style="flex:1 1 180px;">Ngày nhận xe<input type="date" name="RentStartDate" class="tc-search-input" style="width:100%;margin-top:4px;" /></label>
+            <label class="tc-form-label" style="flex:1 1 180px;">Ngày trả xe<input type="date" name="RentEndDate" class="tc-search-input" style="width:100%;margin-top:4px;" /></label>
+        </div>
+        <div class="tc-search-row">
+            <input type="text" name="Note" class="tc-search-input" style="flex:2 1 300px;" placeholder="Ghi chú (mục đích thuê, địa điểm nhận xe...)" />
+            <button type="submit" class="tm-btn tm-btn-default">Gửi yêu cầu thuê xe</button>
+        </div>
+    </form>
+</div>
+
+@if (related.Count > 0)
+{
+    <div class="tm-section tm-container-inner">
+        <h4 class="tm-gallery-title tc-section-heading">Xe cùng phân khúc</h4>
+        <div class="row tm-gallery">
+            @foreach (var p in related)
+            {
+                @await Html.PartialAsync("_ProductCard", p)
+            }
+        </div>
+    </div>
+}
+
+@section Styles {
+    <style>
+        .tc-thumb-row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+        .tc-thumb-img { width:70px; height:52px; object-fit:cover; border-radius:4px; cursor:pointer; border:2px solid transparent; }
+        .tc-thumb-img:hover { border-color:#2e7d32; }
+        .tc-spec-table { width:100%; margin:14px 0 20px; border-collapse:collapse; font-family:'Open Sans',sans-serif; font-size:13.5px; }
+        .tc-spec-table td { padding:7px 4px; border-bottom:1px solid #eee; }
+        .tc-spec-table td:first-child { color:#888; width:45%; }
+        .tc-detail-actions { display:flex; flex-wrap:wrap; gap:10px; }
+        .tc-btn-outline { background:#fff !important; color:#333 !important; border:1px solid #ccc !important; }
+        .tc-section-heading { margin-bottom:18px; }
+        .tc-finance-box { background:#fff; border-radius:8px; padding:20px; box-shadow:0 2px 14px rgba(0,0,0,0.06); }
+        .tc-form-label { display:block; font-size:12.5px; color:#666; margin-bottom:5px; }
+        .tc-finance-result { background:#f7faf7; border-radius:6px; padding:18px; font-size:14.5px; }
+        .tc-booking-form { background:#fff; border-radius:8px; padding:18px 20px; box-shadow:0 2px 14px rgba(0,0,0,0.06); }
+        .tc-search-row { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
+        .tc-search-input, .tc-search-select { flex:1 1 180px; padding:9px 12px; border:1px solid #ddd; border-radius:5px; font-family:'Open Sans',sans-serif; font-size:13.5px; }
+        .tc-status-badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; margin-left:6px; vertical-align:middle; }
+        .tc-status-available { background:#e6f4ea; color:#1b5e20; }
+        .tc-status-reserved { background:#fff8e1; color:#a35c00; }
+        .tc-status-sold { background:#fdecea; color:#b71c1c; }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.getElementById('tc-calc-btn').addEventListener('click', function () {
+            var price = @Model.Price;
+            var down = parseFloat(document.getElementById('tc-down-payment').value) || 0;
+            var rate = parseFloat(document.getElementById('tc-interest-rate').value) || 0;
+            var months = parseInt(document.getElementById('tc-loan-term').value) || 12;
+
+            var loanAmount = Math.max(price - down, 0);
+            var monthlyRate = (rate / 100) / 12;
+            var monthlyPayment;
+            if (monthlyRate === 0) {
+                monthlyPayment = loanAmount / months;
+            } else {
+                monthlyPayment = loanAmount * monthlyRate * Math.pow(1 + monthlyRate, months) / (Math.pow(1 + monthlyRate, months) - 1);
+            }
+
+            function formatVnd(n) {
+                return Math.round(n).toLocaleString('vi-VN') + ' VNĐ';
+            }
+
+            document.getElementById('tc-loan-amount').innerText = formatVnd(loanAmount);
+            document.getElementById('tc-monthly-payment').innerText = formatVnd(monthlyPayment) + ' / tháng';
+        });
+    </script>
+}

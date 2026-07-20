@@ -1,0 +1,58 @@
+@model ThinhCarWeb.Models.News
+@{
+    ViewData["Title"] = Model.Title;
+    var others = ViewBag.Others as List<ThinhCarWeb.Models.News> ?? new();
+}
+
+@section Styles {
+    <style>
+        .tc-nd-wrap { max-width: 900px; margin: 30px auto; padding: 0 15px; font-family: 'Open Sans', sans-serif; }
+        .tc-nd-title { font-size: 27px; font-weight: 700; color: #222; margin-bottom: 8px; line-height: 1.3; }
+        .tc-nd-date { color: #888; font-size: 13px; margin-bottom: 18px; }
+        .tc-nd-img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 8px; margin-bottom: 22px; }
+        .tc-nd-content { font-size: 16px; line-height: 1.85; color: #333; white-space: pre-line; word-wrap: break-word; }
+        .tc-nd-content p { margin: 0 0 16px; }
+        .tc-nd-content h2 { font-size: 22px; font-weight: 700; color: #1f1f1f; margin: 30px 0 14px; line-height: 1.35; }
+        .tc-nd-content h3 { font-size: 18.5px; font-weight: 700; color: #1f1f1f; margin: 24px 0 12px; line-height: 1.35; }
+        .tc-nd-content img { max-width: 100%; height: auto; display: block; margin: 20px auto; border-radius: 8px; }
+        .tc-nd-content blockquote { margin: 20px 0; padding: 10px 18px; border-left: 4px solid #2e7d32; background: #f6faf6; color: #444; font-style: italic; }
+        .tc-nd-content ul, .tc-nd-content ol { margin: 0 0 16px; padding-left: 24px; }
+        .tc-nd-content li { margin-bottom: 6px; }
+        .tc-nd-content a { color: #2e7d32; text-decoration: underline; }
+        @@media (max-width: 576px) {
+            .tc-nd-content { font-size: 15px; }
+            .tc-nd-content h2 { font-size: 19px; }
+            .tc-nd-content h3 { font-size: 17px; }
+        }
+        .tc-nd-back { display: inline-block; margin-top: 26px; color: #2e7d32; font-weight: 600; text-decoration: none; }
+        .tc-nd-back:hover { text-decoration: underline; }
+        .tc-nd-others { max-width: 900px; margin: 10px auto 40px; padding: 0 15px; font-family: 'Open Sans', sans-serif; }
+        .tc-nd-others h4 { font-size: 18px; font-weight: 700; color: #2e7d32; margin-bottom: 14px; }
+        .tc-nd-others ul { list-style: none; padding: 0; margin: 0; }
+        .tc-nd-others li { padding: 9px 0; border-bottom: 1px solid #eee; }
+        .tc-nd-others a { color: #333; text-decoration: none; font-size: 14.5px; }
+        .tc-nd-others a:hover { color: #2e7d32; }
+    </style>
+}
+
+<div class="tc-nd-wrap">
+    <h1 class="tc-nd-title">@Model.Title</h1>
+    <div class="tc-nd-date"><i class="fas fa-calendar-alt"></i> @Model.CreatedAtFormatted</div>
+    <img class="tc-nd-img" src="~/@Model.Thumbnail" alt="@Model.Title" />
+    <div class="tc-nd-content">@Html.Raw(Model.Content)</div>
+
+    <a class="tc-nd-back" asp-action="News"><i class="fas fa-arrow-left"></i> Quay lại danh sách tin tức</a>
+</div>
+
+@if (others.Any())
+{
+    <div class="tc-nd-others">
+        <h4>Tin tức khác</h4>
+        <ul>
+            @foreach (var n in others)
+            {
+                <li><a asp-action="NewsDetails" asp-route-id="@n.Id">@n.Title</a></li>
+            }
+        </ul>
+    </div>
+}

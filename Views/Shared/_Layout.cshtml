@@ -1,0 +1,256 @@
+@using ThinhCarWeb.Services
+@inject NotificationService NotificationSvc
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>@ViewData["Title"] - THINHCAR</title>
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400" rel="stylesheet" />
+    <link href="~/css/all.min.css" rel="stylesheet" />
+    <link href="~/css/templatemo-style.css" rel="stylesheet" />
+    <style>
+        /* ---- Full-viewport, no-gap page shell ---- */
+        html, body { height: 100%; }
+        body { display: flex; flex-direction: column; min-height: 100vh; }
+        body > .container { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: 100%; padding-left: 0; padding-right: 0; }
+        body > .container > main { flex: 1 0 auto; }
+        .tm-footer { flex-shrink: 0; }
+        /* Content sections keep a readable max width, but the shell itself spans the full viewport */
+        .tm-container-inner, .tm-container-inner-2, .tc-alert { max-width: 1600px; margin-left: auto; margin-right: auto; }
+
+        .tc-auth-wrap { display:inline-block; position:relative; vertical-align:middle; margin-left:14px; }
+        .tc-login-btn { background:transparent; border:2px solid rgba(255,255,255,0.8); color:#fff; padding:5px 15px; border-radius:4px; font-size:13px; font-family:'Open Sans',sans-serif; cursor:pointer; letter-spacing:0.4px; transition:background .2s; text-decoration:none; display:inline-block; }
+        .tc-login-btn:hover { background:rgba(255,255,255,0.18); color:#fff; }
+        .tc-user-btn { background:rgba(46,125,50,0.95); border:2px solid #43a047; color:#fff; padding:5px 15px; border-radius:4px; font-size:13px; font-family:'Open Sans',sans-serif; cursor:pointer; font-weight:700; letter-spacing:0.4px; transition:background .2s; }
+        .tc-user-btn:hover { background:#2e7d32; }
+        .tc-dropdown { display:none; position:absolute; right:0; top:calc(100% + 8px); background:#fff; border-radius:7px; box-shadow:0 6px 24px rgba(0,0,0,0.18); min-width:178px; z-index:99999; overflow:hidden; }
+        .tc-dropdown.open { display:block; }
+        .tc-dropdown a, .tc-dropdown button { display:block; width:100%; text-align:left; padding:11px 17px; background:none; border:none; color:#333; font-size:13.5px; font-family:'Open Sans',sans-serif; cursor:pointer; text-decoration:none; transition:background .15s; box-sizing:border-box; }
+        .tc-dropdown a:hover, .tc-dropdown button:hover { background:#f1f8f1; color:#2e7d32; }
+        .tc-dd-divider { height:1px; background:#eee; }
+
+        /* ---- Chuông thông báo ---- */
+        .tc-bell-btn { position:relative; background:transparent; border:2px solid rgba(255,255,255,0.8); color:#fff; width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:14px; }
+        .tc-bell-btn:hover { background:rgba(255,255,255,0.18); }
+        .tc-bell-badge { position:absolute; top:-6px; right:-6px; background:#e53935; color:#fff; font-size:10px; font-weight:700; border-radius:20px; padding:1px 5px; min-width:16px; line-height:14px; }
+        .tc-notif-dd { min-width:300px; max-width:340px; }
+        .tc-notif-dd-header { padding:12px 16px 8px; font-weight:700; font-size:13.5px; color:#333; border-bottom:1px solid #eee; }
+        .tc-notif-dd-empty { padding:20px 16px; color:#888; font-size:13px; text-align:center; }
+        .tc-notif-dd-item { display:block; padding:10px 16px; text-decoration:none; border-bottom:1px solid #f2f2f2; }
+        .tc-notif-dd-item.unread { background:#f4faf4; }
+        .tc-notif-dd-item strong { display:block; color:#2e7d32; font-size:13px; margin-bottom:2px; }
+        .tc-notif-dd-item span { display:block; color:#666; font-size:12px; line-height:1.4; }
+        .tc-notif-dd-item:hover { background:#f1f8f1; }
+        .tc-notif-dd-viewall { display:block; text-align:center; padding:10px; font-size:12.5px; font-weight:700; color:#2e7d32; text-decoration:none; }
+        .tc-notif-dd-viewall:hover { background:#f1f8f1; }
+
+        /* ---- Responsive nav: horizontal on desktop, hamburger drawer under 992px ---- */
+        .tm-nav-toggle { display:none; background:transparent; border:2px solid rgba(255,255,255,0.85); color:#fff; width:42px; height:38px; border-radius:4px; cursor:pointer; position:absolute; right:15px; top:14px; z-index:100000; }
+        .tm-nav-toggle span { display:block; width:20px; height:2px; background:#fff; margin:4px auto; }
+        .tm-nav-ul { display: flex; flex-wrap: nowrap; align-items: center; }
+        .tm-nav-li { white-space: nowrap; }
+        .tm-nav-link { white-space: nowrap; display: inline-block; }
+
+        @@media (max-width: 991px) {
+            .tm-nav-toggle { display:block; }
+            nav.tm-nav { position:relative; }
+            .tm-nav-ul {
+                display:none; flex-direction:column; align-items:stretch; flex-wrap:wrap;
+                background:rgba(0,0,0,0.92); position:absolute; left:0; right:0; top:100%;
+                padding:8px 0; border-radius:0 0 6px 6px; z-index:99998;
+            }
+            .tm-nav-ul.open { display:flex; }
+            .tm-nav-li { width:100%; }
+            .tm-nav-link { width:100%; padding:12px 20px !important; }
+            .tc-auth-wrap { display:block; margin:8px 20px; }
+        }
+
+        /* ---- Trang chủ: hero chiếm đủ chiều cao màn hình ---- */
+        .tc-home-hero { min-height: 100vh; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+        .tc-home-hero .parallax-window { min-height: 100vh; }
+        @@media (max-width: 767px) {
+            .tc-home-hero, .tc-home-hero .parallax-window { min-height: 78vh; }
+        }
+        .tc-hero-scroll-cue { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:1001; }
+        .tc-hero-scroll-cue span { display:block; width:22px; height:22px; border-right:2px solid rgba(255,255,255,0.85); border-bottom:2px solid rgba(255,255,255,0.85); transform:rotate(45deg); animation:tcScrollCue 1.6s ease-in-out infinite; }
+        @@keyframes tcScrollCue {
+            0%, 100% { opacity:0.35; transform:rotate(45deg) translate(0,0); }
+            50% { opacity:1; transform:rotate(45deg) translate(6px,6px); }
+        }
+
+        .tc-alert { padding:12px 18px; border-radius:6px; font-family:'Open Sans',sans-serif; font-size:14px; }
+        .tc-alert-success { background:#e6f4ea; color:#1b5e20; border:1px solid #a5d6a7; }
+        .tc-alert-danger { background:#fdecea; color:#b71c1c; border:1px solid #f5c6cb; }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+@{
+    var isHomePage = ViewContext.RouteData.Values["controller"]?.ToString() == "Home"
+                      && ViewContext.RouteData.Values["action"]?.ToString() == "Index";
+
+    // Chuông thông báo chỉ dành cho khách hàng (Customer) đã đăng nhập, admin có khu vực riêng.
+    var isCustomerLoggedIn = User.Identity != null && User.Identity.IsAuthenticated && !User.IsInRole("Admin");
+    var myUnreadNotifications = new List<ThinhCarWeb.Models.Notification>();
+    var myUnreadCount = 0;
+    if (isCustomerLoggedIn)
+    {
+        var idClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (int.TryParse(idClaim, out var currentUserId))
+        {
+            myUnreadNotifications = NotificationSvc.GetByUserId(currentUserId, 6);
+            myUnreadCount = NotificationSvc.UnreadCount(currentUserId);
+        }
+    }
+}
+<body>
+<div class="container">
+    <div class="placeholder @(isHomePage ? "tc-home-hero" : "")">
+        <div class="parallax-window" data-parallax="scroll" data-image-src="@Url.Content("~/img/thinhcar-01.jpg")">
+            <div class="tm-header">
+                <div class="row tm-header-inner">
+                    <div class="col-md-6 col-12">
+                        <img src="~/img/thinhcar-logo.png" alt="Logo" style="width:148px;height:auto;position:relative;top:18px;margin-right:-38px;">
+                        <div class="tm-site-text-box">
+                            <h1 class="tm-site-title">THINHCAR</h1>
+                            <h6 class="tm-site-description">Uy tín tạo nên thương hiệu</h6>
+                        </div>
+                    </div>
+                    <nav class="col-md-6 col-12 tm-nav">
+                        <button type="button" class="tm-nav-toggle" id="tc-nav-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+                        <ul class="tm-nav-ul" id="tc-nav-ul">
+                            <li class="tm-nav-li"><a asp-controller="Home" asp-action="Index" class="tm-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">Trang chủ</a></li>
+                            <li class="tm-nav-li"><a asp-controller="UsedCar" asp-action="Create" class="tm-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "UsedCar" ? "active" : "")">Đăng bán xe cũ</a></li>
+                            <li class="tm-nav-li"><a asp-controller="Home" asp-action="News" class="tm-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "News" || ViewContext.RouteData.Values["action"]?.ToString() == "NewsDetails" ? "active" : "")">Tin tức</a></li>
+                            <li class="tm-nav-li"><a asp-controller="Home" asp-action="About" class="tm-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "About" ? "active" : "")">Giới thiệu</a></li>
+                            <li class="tm-nav-li"><a asp-controller="Home" asp-action="Contact" class="tm-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Contact" ? "active" : "")">Liên hệ</a></li>
+                            @if (isCustomerLoggedIn)
+                            {
+                                <li class="tm-nav-li">
+                                    <span class="tc-auth-wrap">
+                                        <button type="button" class="tc-bell-btn" onclick="document.getElementById('tc-notif-dropdown').classList.toggle('open')" aria-label="Thông báo">
+                                            <i class="fa fa-bell"></i>
+                                            @if (myUnreadCount > 0)
+                                            {
+                                                <span class="tc-bell-badge">@(myUnreadCount > 9 ? "9+" : myUnreadCount.ToString())</span>
+                                            }
+                                        </button>
+                                        <div class="tc-dropdown tc-notif-dd" id="tc-notif-dropdown">
+                                            <div class="tc-notif-dd-header">Thông báo</div>
+                                            @if (myUnreadNotifications.Count == 0)
+                                            {
+                                                <div class="tc-notif-dd-empty">Chưa có thông báo nào.</div>
+                                            }
+                                            else
+                                            {
+                                                @foreach (var n in myUnreadNotifications)
+                                                {
+                                                    <a asp-controller="Dashboard" asp-action="GoToNotification" asp-route-id="@n.Id" class="tc-notif-dd-item @(n.IsRead ? "" : "unread")">
+                                                        <strong>@n.Title</strong>
+                                                        <span>@n.Message</span>
+                                                    </a>
+                                                }
+                                            }
+                                            <a asp-controller="Dashboard" asp-action="Index" class="tc-notif-dd-viewall">Xem tất cả</a>
+                                        </div>
+                                    </span>
+                                </li>
+                            }
+                            <li class="tm-nav-li">
+                                <span class="tc-auth-wrap">
+                                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                                    {
+                                        <button type="button" class="tc-user-btn" onclick="document.getElementById('tc-dropdown').classList.toggle('open')">@User.Identity.Name</button>
+                                        <div class="tc-dropdown" id="tc-dropdown">
+                                            @if (User.IsInRole("Admin"))
+                                            {
+                                                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Trang quản trị</a>
+                                                <div class="tc-dd-divider"></div>
+                                            }
+                                            else
+                                            {
+                                                <a asp-controller="Dashboard" asp-action="Index">Tài khoản của tôi</a>
+                                                <div class="tc-dd-divider"></div>
+                                            }
+                                            <a asp-controller="Account" asp-action="Logout">Đăng xuất</a>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <a class="tc-login-btn" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                                    }
+                                </span>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+            @if (isHomePage)
+            {
+                <div class="tc-hero-scroll-cue" aria-hidden="true">
+                    <span></span>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (TempData["ContactSuccess"] != null)
+    {
+        <div class="tc-alert tc-alert-success">@TempData["ContactSuccess"]</div>
+    }
+    @if (TempData["RegisterSuccess"] != null)
+    {
+        <div class="tc-alert tc-alert-success">@TempData["RegisterSuccess"]</div>
+    }
+    @if (TempData["BookingSuccess"] != null)
+    {
+        <div class="tc-alert tc-alert-success">@TempData["BookingSuccess"]</div>
+    }
+    @if (TempData["BookingError"] != null)
+    {
+        <div class="tc-alert tc-alert-danger">@TempData["BookingError"]</div>
+    }
+    @if (TempData["UsedCarSuccess"] != null)
+    {
+        <div class="tc-alert tc-alert-success">@TempData["UsedCarSuccess"]</div>
+    }
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="tm-footer text-center">
+        <p>Copyright &copy; 2026 THINHCAR | Thiết kế bởi Thịnh</p>
+    </footer>
+</div>
+<script src="~/js/jquery.min.js"></script>
+<script src="~/js/parallax.min.js"></script>
+<script>
+    (function () {
+        var toggle = document.getElementById('tc-nav-toggle');
+        var navUl = document.getElementById('tc-nav-ul');
+        if (!toggle || !navUl) return;
+        toggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            navUl.classList.toggle('open');
+        });
+        navUl.addEventListener('click', function (e) {
+            if (e.target.tagName === 'A') navUl.classList.remove('open');
+        });
+        document.addEventListener('click', function (e) {
+            if (!navUl.contains(e.target) && e.target !== toggle) navUl.classList.remove('open');
+        });
+    })();
+    (function () {
+        document.addEventListener('click', function (e) {
+            var dd = document.getElementById('tc-notif-dropdown');
+            if (!dd) return;
+            var bell = e.target.closest('.tc-bell-btn');
+            if (!dd.contains(e.target) && !bell) dd.classList.remove('open');
+        });
+    })();
+</script>
+@RenderSection("Scripts", required: false)
+</body>
+</html>

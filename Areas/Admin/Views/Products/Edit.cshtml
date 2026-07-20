@@ -1,0 +1,144 @@
+@model Product
+@{
+    ViewData["Title"] = "Sửa thông tin xe";
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="mb-3">
+            <label class="form-label d-block">Ảnh hiện tại</label>
+            @if (Model.Images != null && Model.Images.Count > 0)
+            {
+                @foreach (var img in Model.Images.OrderBy(i => i.SortOrder))
+                {
+                    <span style="display:inline-block;position:relative;margin-right:8px;margin-bottom:8px;">
+                        <img src="~/@img.ImageUrl" style="width:110px;height:80px;object-fit:cover;border-radius:6px;" />
+                        <form asp-action="RemoveImage" method="post" style="position:absolute;top:2px;right:2px;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@Model.Id" />
+                            <input type="hidden" name="imageId" value="@img.Id" />
+                            <button type="submit" class="btn btn-sm btn-danger" style="padding:0 6px;" onclick="return confirm('Xóa ảnh này?');" title="Xóa ảnh"><i class="bi bi-x"></i></button>
+                        </form>
+                    </span>
+                }
+            }
+            else
+            {
+                <img src="~/@Model.ImageUrl" style="width:180px;height:130px;object-fit:cover;border-radius:6px;" />
+            }
+        </div>
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="CreatedAt" />
+            <input type="hidden" asp-for="ImageUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Name" class="form-label">Tên xe</label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Brand" class="form-label">Hãng xe</label>
+                    <input asp-for="Brand" class="form-control" />
+                    <span asp-validation-for="Brand" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Category" class="form-label">Danh mục</label>
+                    <select asp-for="Category" class="form-select">
+                        <option value="pizza">Xe thể thao</option>
+                        <option value="salad">Xe thương mại</option>
+                        <option value="noodle">SUV</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Price" class="form-label">Giá (VNĐ)</label>
+                    <input asp-for="Price" class="form-control" type="number" step="1000000" />
+                    <span asp-validation-for="Price" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Status" class="form-label">Trạng thái</label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="Available">Còn hàng</option>
+                        <option value="Reserved">Đang giữ chỗ</option>
+                        <option value="Sold">Đã bán</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Condition" class="form-label">Tình trạng</label>
+                    <select asp-for="Condition" class="form-select">
+                        <option value="Mới">Mới</option>
+                        <option value="Đã sử dụng">Đã sử dụng</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Year" class="form-label">Năm sản xuất</label>
+                    <input asp-for="Year" class="form-control" type="number" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Mileage" class="form-label">Số km đã đi</label>
+                    <input asp-for="Mileage" class="form-control" type="number" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="SeatCount" class="form-label">Số chỗ ngồi</label>
+                    <input asp-for="SeatCount" class="form-control" type="number" />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label asp-for="FuelType" class="form-label">Nhiên liệu</label>
+                    <select asp-for="FuelType" class="form-select">
+                        <option value="Xăng">Xăng</option>
+                        <option value="Dầu">Dầu</option>
+                        <option value="Hybrid">Hybrid</option>
+                        <option value="Điện">Điện</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Transmission" class="form-label">Hộp số</label>
+                    <select asp-for="Transmission" class="form-select">
+                        <option value="Số tự động">Số tự động</option>
+                        <option value="Số sàn">Số sàn</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Color" class="form-label">Màu sắc</label>
+                    <input asp-for="Color" class="form-control" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Origin" class="form-label">Xuất xứ</label>
+                    <select asp-for="Origin" class="form-select">
+                        <option value="Nhập khẩu">Nhập khẩu</option>
+                        <option value="Lắp ráp trong nước">Lắp ráp trong nước</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Mô tả</label>
+                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Thêm ảnh mới (không bắt buộc, có thể chọn nhiều ảnh)</label>
+                <input type="file" name="imageFiles" class="form-control" accept="image/*" multiple />
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Hiển thị trên trang chủ</label>
+            </div>
+
+            <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Cập nhật</button>
+            <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,77 @@
+@model List<Product>
+@{
+    ViewData["Title"] = "Quản lý sản phẩm";
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Danh sách xe (@Model.Count)</h3>
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Thêm xe mới</a>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover text-nowrap align-middle">
+            <thead>
+                <tr>
+                    <th>Ảnh</th>
+                    <th>Tên xe</th>
+                    <th>Hãng</th>
+                    <th>Danh mục</th>
+                    <th>Giá</th>
+                    <th>Kho</th>
+                    <th>Hiển thị</th>
+                    <th>Ngày tạo</th>
+                    <th style="width:150px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td><img src="~/@p.ImageUrl" style="width:60px;height:45px;object-fit:cover;border-radius:4px;" /></td>
+                        <td>@p.Name</td>
+                        <td>@p.Brand</td>
+                        <td>@p.CategoryLabel</td>
+                        <td>@p.PriceFormatted</td>
+                        <td>
+                            @{
+                                var stockBadge = p.Status switch { "Reserved" => "text-bg-warning", "Sold" => "text-bg-danger", _ => "text-bg-success" };
+                            }
+                            <form asp-action="UpdateStatus" asp-route-id="@p.Id" method="post" style="display:inline-flex;gap:4px;align-items:center;">
+                                @Html.AntiForgeryToken()
+                                <span class="badge @stockBadge">@p.StatusLabel</span>
+                                <select name="status" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+                                    <option value="Available" selected="@(p.Status == "Available")">Còn hàng</option>
+                                    <option value="Reserved" selected="@(p.Status == "Reserved")">Đang giữ chỗ</option>
+                                    <option value="Sold" selected="@(p.Status == "Sold")">Đã bán</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <form asp-action="ToggleActive" asp-route-id="@p.Id" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm p-0 border-0 bg-transparent" title="Bấm để ẩn/hiện trên trang chủ">
+                                    @if (p.IsActive)
+                                    {
+                                        <span class="badge text-bg-success">Đang hiển thị</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-secondary">Đã ẩn</span>
+                                    }
+                                </button>
+                            </form>
+                        </td>
+                        <td>@p.CreatedAt.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                            <form asp-action="Delete" asp-route-id="@p.Id" method="post" style="display:inline;" onsubmit="return confirm('Xóa xe này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

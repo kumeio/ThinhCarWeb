@@ -1,0 +1,49 @@
+@model List<ThinhCarWeb.Models.News>
+@{
+    ViewData["Title"] = "Tin tức";
+}
+
+@section Styles {
+    <style>
+        .tc-news-wrap { max-width: 1140px; margin: 30px auto; padding: 0 15px; font-family: 'Open Sans', sans-serif; }
+        .tc-news-title { font-size: 26px; font-weight: 700; color: #2e7d32; margin-bottom: 22px; }
+        .tc-news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
+        .tc-news-card { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.08); transition: transform .15s; }
+        .tc-news-card:hover { transform: translateY(-4px); }
+        .tc-news-card img { width: 100%; height: 170px; object-fit: cover; display: block; }
+        .tc-news-body { padding: 14px 16px; }
+        .tc-news-date { color: #888; font-size: 12.5px; margin-bottom: 6px; }
+        .tc-news-h { font-size: 16.5px; font-weight: 700; color: #222; margin: 0 0 8px; line-height: 1.35; }
+        .tc-news-h a { color: inherit; text-decoration: none; }
+        .tc-news-h a:hover { color: #2e7d32; }
+        .tc-news-summary { color: #555; font-size: 13.5px; line-height: 1.5; }
+        .tc-news-empty { text-align: center; color: #888; padding: 60px 0; font-size: 15px; }
+    </style>
+}
+
+<div class="tc-news-wrap">
+    <h1 class="tc-news-title">Tin tức &amp; Chia sẻ</h1>
+
+    @if (!Model.Any())
+    {
+        <div class="tc-news-empty">Hiện chưa có tin tức nào.</div>
+    }
+    else
+    {
+        <div class="tc-news-grid">
+            @foreach (var n in Model)
+            {
+                <div class="tc-news-card">
+                    <a asp-action="NewsDetails" asp-route-id="@n.Id">
+                        <img src="~/@n.Thumbnail" alt="@n.Title" />
+                    </a>
+                    <div class="tc-news-body">
+                        <div class="tc-news-date"><i class="fas fa-calendar-alt"></i> @n.CreatedAtFormatted</div>
+                        <h3 class="tc-news-h"><a asp-action="NewsDetails" asp-route-id="@n.Id">@n.Title</a></h3>
+                        <p class="tc-news-summary">@n.Summary</p>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,194 @@
+@inject ThinhCarWeb.Services.UsedCarService UsedCarService
+@inject ThinhCarWeb.Services.AdminNotificationService AdminNotificationSvc
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>THINHCAR Admin - @ViewData["Title"]</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
+    <link rel="stylesheet" href="~/admin/css/adminlte.min.css" />
+    <style>
+        body { background:#f0f6ff !important; }
+        .app-content { background: transparent !important; }
+        .sidebar-brand-text { font-weight:800; letter-spacing:1px; }
+
+        .tc-admin-notif-dot { position:absolute; top:2px; right:0; font-size:9.5px; padding:2px 5px; }
+        .tc-admin-notif-menu { width:340px; max-height:420px; overflow-y:auto; }
+        .tc-admin-notif-item { white-space:normal; border-bottom:1px solid #f1f1f1; padding:10px 14px; }
+        .tc-admin-notif-item:last-child { border-bottom:none; }
+        .tc-admin-notif-unread { background:#f4faff; }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+<div class="app-wrapper">
+    <nav class="app-header navbar navbar-expand bg-body">
+        <div class="container-fluid">
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button"><i class="bi bi-list"></i></a>
+                </li>
+            </ul>
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item dropdown">
+                    @{
+                        var adminNotifs = AdminNotificationSvc.GetRecent(15);
+                        var adminUnread = AdminNotificationSvc.UnreadCount();
+                    }
+                    <a class="nav-link position-relative" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-bell-fill"></i>
+                        @if (adminUnread > 0)
+                        {
+                            <span class="badge rounded-pill text-bg-danger tc-admin-notif-dot">@(adminUnread > 9 ? "9+" : adminUnread.ToString())</span>
+                        }
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end tc-admin-notif-menu p-0">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <strong style="font-size:13.5px;">Thông báo</strong>
+                            @if (adminUnread > 0)
+                            {
+                                <form asp-area="Admin" asp-controller="AdminNotifications" asp-action="MarkAllRead" method="post" asp-route-returnUrl="@Context.Request.Path">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-link btn-sm p-0" style="font-size:11.5px;">Đánh dấu đã đọc</button>
+                                </form>
+                            }
+                        </div>
+                        @if (adminNotifs.Count == 0)
+                        {
+                            <div class="text-center text-muted py-4" style="font-size:12.5px;">Chưa có thông báo nào.</div>
+                        }
+                        else
+                        {
+                            foreach (var n in adminNotifs)
+                            {
+                                <a asp-area="Admin" asp-controller="AdminNotifications" asp-action="Go" asp-route-id="@n.Id"
+                                   class="dropdown-item tc-admin-notif-item @(n.IsRead ? "" : "tc-admin-notif-unread")">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <i class="bi @n.IconClass mt-1"></i>
+                                        <div class="flex-grow-1" style="min-width:0;">
+                                            <div style="font-size:12.5px;font-weight:700;">@n.Title</div>
+                                            <div class="text-muted text-truncate" style="font-size:11.5px;">@n.Message</div>
+                                            <div class="text-muted" style="font-size:10.5px;">@n.TimeAgo</div>
+                                        </div>
+                                    </div>
+                                </a>
+                            }
+                        }
+                    </div>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" target="_blank">
+                        <i class="bi bi-box-arrow-up-right"></i> Xem trang web
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Logout">
+                        <i class="bi bi-box-arrow-right"></i> Đăng xuất (@User.Identity?.Name)
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+        <div class="sidebar-brand">
+            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="brand-link">
+                <span class="brand-text sidebar-brand-text">THINHCAR ADMIN</span>
+            </a>
+        </div>
+        <div class="sidebar-wrapper">
+            <nav class="mt-2">
+                <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
+                    <li class="nav-item">
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")">
+                            <i class="nav-icon bi bi-speedometer2"></i>
+                            <p>Tổng quan</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-area="Admin" asp-controller="Products" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Products" ? "active" : "")">
+                            <i class="nav-icon bi bi-car-front"></i>
+                            <p>Quản lý sản phẩm</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Bookings" ? "active" : "")">
+                            <i class="nav-icon bi bi-calendar-check"></i>
+                            <p>Đặt lịch &amp; Đơn hàng</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-area="Admin" asp-controller="Customers" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")">
+                            <i class="nav-icon bi bi-people"></i>
+                            <p>Khách hàng</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-area="Admin" asp-controller="UsedCars" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "UsedCars" ? "active" : "")">
+                            <i class="nav-icon bi bi-car-front-fill"></i>
+                            <p>
+                                Xe cũ đăng bán
+                                @{ var pendingUsedCars = UsedCarService.PendingCount(); }
+                                @if (pendingUsedCars > 0)
+                                {
+                                    <span class="badge text-bg-warning ms-1">@pendingUsedCars</span>
+                                }
+                            </p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-area="Admin" asp-controller="News" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "News" ? "active" : "")">
+                            <i class="nav-icon bi bi-newspaper"></i>
+                            <p>Quản lý tin tức</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-area="Admin" asp-controller="Messages" asp-action="Index" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Messages" ? "active" : "")">
+                            <i class="nav-icon bi bi-envelope"></i>
+                            <p>Liên hệ khách hàng</p>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </aside>
+
+    <main class="app-main">
+        <div class="app-content-header">
+            <div class="container-fluid">
+                <h3 class="mb-0">@ViewData["Title"]</h3>
+            </div>
+        </div>
+        <div class="app-content">
+            <div class="container-fluid">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible">
+                        @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible">
+                        @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @RenderBody()
+            </div>
+        </div>
+    </main>
+
+    <footer class="app-footer">
+        <div class="float-end d-none d-sm-inline">THINHCAR Admin</div>
+        <strong>Copyright &copy; 2026 THINHCAR.</strong> All rights reserved.
+    </footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
+<script src="~/admin/js/adminlte.min.js"></script>
+@RenderSection("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,41 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="tm-container-inner-2" style="max-width:420px;margin:60px auto;">
+    <div style="background:#fff;border-radius:11px;padding:36px 34px 28px;box-shadow:0 6px 24px rgba(0,0,0,0.12);">
+        <div style="font-size:18px;font-weight:800;color:#2e7d32;font-family:'Open Sans',sans-serif;letter-spacing:1px;margin-bottom:16px;">THINHCAR</div>
+        <h3 style="margin:0 0 4px;">Đăng nhập</h3>
+        <p style="margin:0 0 20px;color:#999;font-size:12.5px;">Uy tín tạo nên thương hiệu</p>
+
+        <div asp-validation-summary="ModelOnly" style="color:#c0392b;font-size:13px;margin-bottom:10px;"></div>
+
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="form-group">
+                <label asp-for="Email">Email</label>
+                <input asp-for="Email" class="form-control" placeholder="Nhập email" />
+                <span asp-validation-for="Email" style="color:#c0392b;font-size:12px;"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Password">Mật khẩu</label>
+                <input asp-for="Password" class="form-control" placeholder="Nhập mật khẩu" />
+                <span asp-validation-for="Password" style="color:#c0392b;font-size:12px;"></span>
+            </div>
+            <button type="submit" class="tm-btn tm-btn-success" style="width:100%;text-align:center;">Đăng nhập</button>
+        </form>
+
+        <p style="margin-top:16px;font-size:13px;text-align:center;">
+            Chưa có tài khoản? <a asp-action="Register">Đăng ký ngay</a>
+        </p>
+        <p style="margin-top:6px;font-size:12px;text-align:center;color:#999;">
+            Tài khoản quản trị mặc định: admin@thinhcar.vn / Admin@123
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

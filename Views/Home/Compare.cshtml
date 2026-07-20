@@ -1,0 +1,61 @@
+@model List<Product>
+@{
+    ViewData["Title"] = "So sánh xe";
+}
+
+<div class="tm-section tm-container-inner">
+    <h2 class="tm-section-title text-center" style="margin-bottom:24px;">So sánh xe</h2>
+
+    @if (Model.Count == 0)
+    {
+        <p class="text-center">Chưa có xe nào được chọn để so sánh. Quay lại <a asp-action="Index">trang chủ</a> và chọn ít nhất 2 xe.</p>
+    }
+    else
+    {
+        <div class="tc-compare-scroll">
+            <table class="tc-compare-table">
+                <tr>
+                    <th>Xe</th>
+                    @foreach (var p in Model)
+                    {
+                        <td class="tc-compare-col">
+                            <img src="~/@p.ImageUrl" class="tc-compare-img" />
+                            <div class="tc-compare-name"><a asp-action="ProductDetails" asp-route-id="@p.Id">@p.Name</a></div>
+                        </td>
+                    }
+                </tr>
+                <tr><th>Giá</th>@foreach (var p in Model) { <td><strong>@p.PriceFormatted</strong></td> }</tr>
+                <tr><th>Hãng</th>@foreach (var p in Model) { <td>@p.Brand</td> }</tr>
+                <tr><th>Danh mục</th>@foreach (var p in Model) { <td>@p.CategoryLabel</td> }</tr>
+                <tr><th>Năm sản xuất</th>@foreach (var p in Model) { <td>@p.Year</td> }</tr>
+                <tr><th>Tình trạng</th>@foreach (var p in Model) { <td>@p.Condition</td> }</tr>
+                <tr><th>Số km đã đi</th>@foreach (var p in Model) { <td>@p.MileageFormatted</td> }</tr>
+                <tr><th>Nhiên liệu</th>@foreach (var p in Model) { <td>@p.FuelType</td> }</tr>
+                <tr><th>Hộp số</th>@foreach (var p in Model) { <td>@p.Transmission</td> }</tr>
+                <tr><th>Số chỗ ngồi</th>@foreach (var p in Model) { <td>@p.SeatCount</td> }</tr>
+                <tr><th>Màu sắc</th>@foreach (var p in Model) { <td>@p.Color</td> }</tr>
+                <tr><th>Xuất xứ</th>@foreach (var p in Model) { <td>@p.Origin</td> }</tr>
+                <tr><th>Trạng thái</th>@foreach (var p in Model) { <td>@p.StatusLabel</td> }</tr>
+                <tr>
+                    <th></th>
+                    @foreach (var p in Model)
+                    {
+                        <td><a asp-action="ProductDetails" asp-route-id="@p.Id" class="tm-btn tm-btn-default">Xem chi tiết</a></td>
+                    }
+                </tr>
+            </table>
+        </div>
+    }
+</div>
+
+@section Styles {
+    <style>
+        .tc-compare-scroll { overflow-x:auto; }
+        .tc-compare-table { width:100%; border-collapse:collapse; background:#fff; box-shadow:0 2px 14px rgba(0,0,0,0.06); font-family:'Open Sans',sans-serif; font-size:13.5px; }
+        .tc-compare-table th, .tc-compare-table td { border:1px solid #eee; padding:10px 14px; text-align:center; white-space:nowrap; }
+        .tc-compare-table th { background:#f7faf7; text-align:left; color:#555; }
+        .tc-compare-img { width:140px; height:95px; object-fit:cover; border-radius:5px; }
+        .tc-compare-name { margin-top:6px; font-weight:700; }
+        .tc-compare-name a { color:inherit; text-decoration:none; }
+    </style>
+}

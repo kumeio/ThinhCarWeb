@@ -1,0 +1,107 @@
+@{
+    ViewData["Title"] = "Giới thiệu";
+}
+
+<header class="row tm-welcome-section">
+    <h2 class="col-12 text-center tm-section-title">Về THINHCAR</h2>
+    <p class="col-12 text-center">
+        THINHCAR là showroom chuyên cung cấp các dòng xe chất lượng cao tại Việt Nam.
+        Chúng tôi cam kết mang đến giá tốt, thủ tục nhanh và dịch vụ tận tâm.
+    </p>
+</header>
+
+<div class="tm-container-inner tm-persons">
+    <div class="row">
+        <article class="col-lg-6">
+            <figure class="tm-person">
+                <img src="~/img/about-1.5.1.jpg" alt="Image" class="img-fluid tm-person-img" />
+                <figcaption class="tm-person-description">
+                    <h4 class="tm-person-name">Johnny Cage</h4>
+                    <p class="tm-person-title">Nhà sáng lập &amp; Giám đốc</p>
+                    <p class="tm-person-about">Người định hướng phát triển thương hiệu THINHCAR với tiêu chí uy tín hàng đầu.</p>
+                </figcaption>
+            </figure>
+        </article>
+        <article class="col-lg-6">
+            <figure class="tm-person">
+                <img src="~/img/about-2.5.1.jpg" alt="Image" class="img-fluid tm-person-img" />
+                <figcaption class="tm-person-description">
+                    <h4 class="tm-person-name">Bryan Cranston</h4>
+                    <p class="tm-person-title">Trưởng phòng kinh doanh</p>
+                    <p class="tm-person-about">Quản lý đội ngũ kinh doanh, xây dựng chiến lược bán xe và đảm bảo doanh số phát triển bền vững.</p>
+                </figcaption>
+            </figure>
+        </article>
+        <article class="col-lg-6">
+            <figure class="tm-person">
+                <img src="~/img/about-3.5.jpg" alt="Image" class="img-fluid tm-person-img" />
+                <figcaption class="tm-person-description">
+                    <h4 class="tm-person-name">Kevin Moskowitz</h4>
+                    <p class="tm-person-title">Quản lý vận hành</p>
+                    <p class="tm-person-about">Phụ trách kiểm định chất lượng xe và quản lý hoạt động showroom.</p>
+                </figcaption>
+            </figure>
+        </article>
+        <article class="col-lg-6">
+            <figure class="tm-person">
+                <img src="~/img/about-4.5.jpg" alt="Image" class="img-fluid tm-person-img" />
+                <figcaption class="tm-person-description">
+                    <h4 class="tm-person-name">Linh Nguyễn</h4>
+                    <p class="tm-person-title">Chăm sóc khách hàng</p>
+                    <p class="tm-person-about">Luôn sẵn sàng hỗ trợ khách hàng trước và sau khi mua xe.</p>
+                </figcaption>
+            </figure>
+        </article>
+    </div>
+</div>
+
+<div class="tm-container-inner tm-featured-image">
+    <div class="row">
+        <div class="col-12">
+            <div class="placeholder-2">
+                <div class="parallax-window-2" data-parallax="scroll" data-image-src="@Url.Content("~/img/about-nen.jpg")"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="tm-container-inner tm-features">
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="tm-feature">
+                <i class="fas fa-4x fa-car tm-feature-icon"></i>
+                <p class="tm-feature-description">Chúng tôi cam kết cung cấp xe chính hãng 100%, đầy đủ giấy tờ pháp lý, nguồn gốc minh bạch, được kiểm định kỹ thuật nghiêm ngặt trước khi bàn giao.</p>
+                <a asp-action="Contact" class="tm-btn tm-btn-primary">Liên hệ ngay</a>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="tm-feature">
+                <i class="fas fa-4x fa-hand-holding-usd tm-feature-icon"></i>
+                <p class="tm-feature-description">Hỗ trợ vay ngân hàng nhanh chóng với thủ tục đơn giản, xét duyệt linh hoạt, nhiều gói trả góp phù hợp thu nhập.</p>
+                <a asp-action="Contact" class="tm-btn tm-btn-primary">Liên hệ ngay</a>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="tm-feature">
+                <i class="fas fa-4x fa-shield-alt tm-feature-icon"></i>
+                <p class="tm-feature-description">Dịch vụ bảo hành chuyên nghiệp, bảo dưỡng định kỳ, kiểm tra kỹ thuật toàn diện và hỗ trợ khách hàng tận tâm.</p>
+                <a asp-action="Contact" class="tm-btn tm-btn-primary">Liên hệ ngay</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="tm-container-inner tm-history">
+    <div class="row">
+        <div class="col-12">
+            <div class="tm-history-inner">
+                <img src="~/img/about-m1.jpg" alt="Image" class="img-fluid tm-history-img" />
+                <div class="tm-history-text">
+                    <h4 class="tm-history-title">Hành trình phát triển THINHCAR</h4>
+                    <p class="tm-mb-p">THINHCAR khởi đầu với mong muốn mang đến cho khách hàng Việt Nam những chiếc xe tốt nhất với giá hợp lý.</p>
+                    <p>Sau nhiều năm phát triển, THINHCAR đã trở thành địa chỉ mua bán xe uy tín được nhiều khách hàng tin tưởng.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

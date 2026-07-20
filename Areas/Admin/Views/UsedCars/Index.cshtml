@@ -1,0 +1,208 @@
+@using ThinhCarWeb.Services
+@inject UsedCarService UsedCarSvc
+@model List<UsedCarListing>
+@{
+    ViewData["Title"] = "Xe cũ đăng bán";
+    var needsAction = Model.Where(u => u.Status == "Pending" || (u.Status == "Negotiating" && u.CurrentOfferBy == "Customer")).ToList();
+    var waitingCustomer = Model.Where(u => u.Status == "Negotiating" && u.CurrentOfferBy == "Admin").ToList();
+    var finished = Model.Where(u => u.Status is "Confirmed" or "DealFailed" or "Sold" or "Approved" or "Rejected").ToList();
+
+    string Badge(string status) => status switch
+    {
+        "Negotiating" => "text-bg-info",
+        "Confirmed" or "Approved" => "text-bg-success",
+        "Sold" => "text-bg-primary",
+        "DealFailed" or "Rejected" => "text-bg-secondary",
+        _ => "text-bg-warning"
+    };
+}
+
+<p class="text-muted mb-3">
+    Quy trình: <strong>Chưa duyệt</strong> &rarr; Admin đề xuất giá &rarr; <strong>Đang deal giá</strong>
+    (khách Đồng ý / Từ chối / Trả giá lại, có thể qua lại nhiều lần) &rarr;
+    <strong>Đã xác nhận giao dịch</strong> (tự tạo sản phẩm ở danh mục "Xe cũ", trạng thái Ẩn) hoặc
+    <strong>Deal thất bại</strong>.
+</p>
+
+<div class="card mb-3">
+    <div class="card-header">
+        <h3 class="card-title">Cần xử lý (@needsAction.Count)</h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover text-nowrap align-middle">
+            <thead>
+                <tr>
+                    <th>Ảnh</th>
+                    <th>Người đăng</th>
+                    <th>Xe</th>
+                    <th>Năm / Km / Tình trạng</th>
+                    <th>Giá mong muốn</th>
+                    <th>Đề xuất hiện tại</th>
+                    <th>Trạng thái</th>
+                    <th style="width:320px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in needsAction)
+                {
+                    var thumb = u.Images.OrderBy(i => i.SortOrder).Select(i => i.ImageUrl).FirstOrDefault();
+                    <tr>
+                        <td>
+                            @if (thumb != null)
+                            {
+                                <img src="~/@thumb" style="width:80px;height:52px;object-fit:cover;border-radius:5px;" />
+                                @if (u.Images.Count > 1)
+                                {
+                                    <div class="text-muted" style="font-size:11px;">+@(u.Images.Count - 1) ảnh khác</div>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted" style="font-size:11px;">Không có ảnh</span>
+                            }
+                        </td>
+                        <td>@(u.User?.FullName ?? u.CustomerName)<br /><span class="text-muted">@u.Phone</span></td>
+                        <td><strong>@u.CarName</strong><br /><span class="text-muted" style="font-size:11.5px;">@u.Brand @u.Version</span></td>
+                        <td>@u.Year / @u.Mileage.ToString("N0") km<br /><span class="text-muted" style="font-size:11.5px;max-width:200px;white-space:normal;display:inline-block;">@u.Condition</span></td>
+                        <td>@u.AskingPriceFormatted</td>
+                        <td>
+                            @if (u.CurrentOfferBy == "Customer")
+                            {
+                                <span class="badge text-bg-danger">Khách trả giá lại</span>
+                                <div><strong>@u.CurrentOfferPriceFormatted</strong></div>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                        <td><span class="badge @Badge(u.Status)">@u.StatusLabel</span></td>
+                        <td>
+                            @if (u.Status == "Negotiating" && u.CurrentOfferBy == "Customer")
+                            {
+                                <form asp-action="AcceptCustomerOffer" asp-route-id="@u.Id" method="post" style="display:inline;" onsubmit="return confirm('Đồng ý mua xe với giá khách đề xuất?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-success mb-1"><i class="bi bi-check2"></i> Đồng ý giá khách đề xuất</button>
+                                </form>
+                            }
+                            <form asp-action="Offer" asp-route-id="@u.Id" method="post" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
+                                @Html.AntiForgeryToken()
+                                <input type="number" name="price" class="form-control form-control-sm" style="width:120px;" placeholder="Giá (VNĐ)" />
+                                <span class="text-muted small">hoặc</span>
+                                <input type="number" step="0.1" name="percent" class="form-control form-control-sm" style="width:80px;" placeholder="+ %" />
+                                <input type="text" name="note" class="form-control form-control-sm" style="width:140px;" placeholder="Ghi chú (không bắt buộc)" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Gửi đề xuất</button>
+                            </form>
+                            <form asp-action="Reject" asp-route-id="@u.Id" method="post" style="display:inline;" onsubmit="return confirm('Từ chối / kết thúc tin đăng này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i> Từ chối</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (needsAction.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">Không có tin đăng nào cần xử lý.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">
+        <h3 class="card-title">Đang chờ khách phản hồi (@waitingCustomer.Count)</h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover text-nowrap align-middle">
+            <thead>
+                <tr>
+                    <th>Người đăng</th>
+                    <th>Xe</th>
+                    <th>Giá đã đề xuất</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in waitingCustomer)
+                {
+                    <tr>
+                        <td>@(u.User?.FullName ?? u.CustomerName)<br /><span class="text-muted">@u.Phone</span></td>
+                        <td>@u.CarName<br /><span class="text-muted">@u.Brand</span></td>
+                        <td><strong>@u.CurrentOfferPriceFormatted</strong></td>
+                        <td>
+                            <form asp-action="Reject" asp-route-id="@u.Id" method="post" style="display:inline;" onsubmit="return confirm('Hủy đề xuất và kết thúc deal này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Hủy deal</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (waitingCustomer.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-4">Không có tin đăng nào đang chờ khách phản hồi.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Đã xử lý xong (@finished.Count)</h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover text-nowrap align-middle">
+            <thead>
+                <tr>
+                    <th>Người đăng</th>
+                    <th>Xe</th>
+                    <th>Giá chốt</th>
+                    <th>Trạng thái</th>
+                    <th>Lịch sử deal</th>
+                    <th style="width:80px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in finished)
+                {
+                    var history = UsedCarSvc.GetNegotiations(u.Id);
+                    <tr>
+                        <td>@(u.User?.FullName ?? u.CustomerName)<br /><span class="text-muted">@u.Phone</span></td>
+                        <td>@u.CarName<br /><span class="text-muted">@u.Brand</span></td>
+                        <td>@u.AskingPriceFormatted</td>
+                        <td>
+                            <span class="badge @Badge(u.Status)">@u.StatusLabel</span>
+                            @if (u.Status == "DealFailed" && !string.IsNullOrWhiteSpace(u.RejectReason))
+                            {
+                                <div class="text-muted" style="font-size:11px;">@u.RejectReason</div>
+                            }
+                            @if (u.ProductId.HasValue)
+                            {
+                                <div style="font-size:11px;">
+                                    <a asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@u.ProductId">Xem sản phẩm &rarr;</a>
+                                </div>
+                            }
+                        </td>
+                        <td style="max-width:260px;white-space:normal;font-size:12px;">
+                            @foreach (var h in history)
+                            {
+                                <div>@h.ActionLabel@(h.Price.HasValue ? $" — {h.Price.Value:N0} VNĐ" : ""): <span class="text-muted">@h.CreatedAt.ToString("dd/MM HH:mm")</span></div>
+                            }
+                        </td>
+                        <td>
+                            <form asp-action="Delete" asp-route-id="@u.Id" method="post" onsubmit="return confirm('Xóa tin đăng này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (finished.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Chưa có tin đăng nào xử lý xong.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

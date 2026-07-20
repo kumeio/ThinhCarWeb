@@ -1,0 +1,29 @@
+@model Product
+
+<article class="col-lg-3 col-md-4 col-sm-6 col-12 tm-gallery-item" style="position:relative;">
+    <label class="tc-compare-checkbox-wrap">
+        <input type="checkbox" class="tc-compare-checkbox" value="@Model.Id" /> So sánh
+    </label>
+    <figure>
+        <a asp-action="ProductDetails" asp-route-id="@Model.Id">
+            <img src="~/@Model.ImageUrl" alt="@Model.Name" class="img-fluid tm-gallery-img" />
+        </a>
+        <figcaption>
+            <h4 class="tm-gallery-title">
+                <a asp-action="ProductDetails" asp-route-id="@Model.Id" style="color:inherit;text-decoration:none;">@Model.Name</a>
+                @{
+                    var badgeClass = Model.Status switch
+                    {
+                        "Reserved" => "tc-status-reserved",
+                        "Sold" => "tc-status-sold",
+                        _ => "tc-status-available"
+                    };
+                }
+                <span class="tc-status-badge @badgeClass">@Model.StatusLabel</span>
+            </h4>
+            <p style="color:#999;font-size:12.5px;margin-bottom:6px;">@Model.Brand &middot; @Model.Year &middot; @Model.MileageFormatted</p>
+            <p class="tm-gallery-description">@Model.Description</p>
+            <p class="tm-gallery-price">@Model.PriceFormatted</p>
+        </figcaption>
+    </figure>
+</article>

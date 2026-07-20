@@ -1,0 +1,279 @@
+@{
+    ViewData["Title"] = "Quản lý tin tức";
+    Layout = "_AdminLayout";
+}
+
+<div class="card">
+    <div class="card-body">
+        <button type="button" class="btn btn-success mb-3" id="btnAddNews">
+            <i class="bi bi-plus-lg"></i> Thêm tin tức
+        </button>
+        <table id="newsTable" class="table table-bordered table-hover align-middle" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Ảnh</th>
+                    <th>Tiêu đề</th>
+                    <th>Ngày đăng</th>
+                    <th>Hiển thị</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="newsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="newsForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="newsId" value="0" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="newsModalTitle">Thêm tin tức</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tiêu đề</label>
+                        <input type="text" class="form-control" name="title" id="newsTitle" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả ngắn</label>
+                        <textarea class="form-control" name="summary" id="newsSummary" rows="2" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ảnh đại diện</label>
+                        <input type="file" class="form-control" name="thumbnailFile" id="newsThumbnailFile" accept="image/*" />
+                        <img id="newsThumbnailPreview" src="" style="max-height:110px;margin-top:8px;display:none;border-radius:6px;" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nội dung</label>
+                        <div id="newsContentEditor" style="background:#fff;"></div>
+                        <textarea name="content" id="newsContent" style="display:none;"></textarea>
+                        <div class="form-text">Có thể chèn tiêu đề phụ, in đậm, danh sách và ảnh trực tiếp trong nội dung — hệ thống sẽ tự căn chỉnh cỡ chữ và ảnh khi hiển thị ngoài trang tin tức.</div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="isActive" id="newsIsActive" value="true" checked />
+                        <label class="form-check-label" for="newsIsActive">Hiển thị công khai</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.11/css/dataTables.bootstrap5.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" />
+    <style>
+        #newsContentEditor .ql-editor { min-height: 260px; font-size: 15px; }
+        #newsContentEditor .ql-editor img { max-width: 100%; height: auto; border-radius: 6px; }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.11/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.11/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+    <script>
+        $(function () {
+            // Gắn sự kiện cho nút "Thêm tin tức" NGAY ĐẦU TIÊN, độc lập với Quill/DataTables bên dưới —
+            // để nếu editor hoặc bảng dữ liệu khởi tạo lỗi (CDN chậm, v.v.) thì nút vẫn mở được modal,
+            // tránh tình trạng "bấm không có phản hồi gì".
+            var newsModal = new bootstrap.Modal(document.getElementById('newsModal'));
+            var quill;
+            function setEditorContent(html) {
+                if (!quill) return;
+                quill.root.innerHTML = html && html.trim() !== '' ? html : '';
+                $('#newsContent').val(quill.root.innerHTML);
+            }
+
+            $('#btnAddNews').on('click', function () {
+                $('#newsForm')[0].reset();
+                $('#newsId').val(0);
+                $('#newsThumbnailPreview').hide();
+                setEditorContent('');
+                $('#newsModalTitle').text('Thêm tin tức');
+                newsModal.show();
+            });
+
+            // ---- Trình soạn thảo nội dung tin tức (Quill) - tự động canh chữ/ảnh như trang báo ----
+            try {
+                quill = new Quill('#newsContentEditor', {
+                theme: 'snow',
+                placeholder: 'Nhập nội dung tin tức...',
+                modules: {
+                    toolbar: {
+                        container: [
+                            [{ header: [2, 3, false] }],
+                            ['bold', 'italic', 'underline'],
+                            [{ list: 'ordered' }, { list: 'bullet' }],
+                            ['blockquote', 'link', 'image'],
+                            [{ align: [] }],
+                            ['clean']
+                        ],
+                        handlers: {
+                            image: function () {
+                                var input = document.createElement('input');
+                                input.setAttribute('type', 'file');
+                                input.setAttribute('accept', 'image/*');
+                                input.click();
+                                input.onchange = function () {
+                                    var file = input.files[0];
+                                    if (!file) return;
+                                    var fd = new FormData();
+                                    fd.append('image', file);
+                                    fd.append('__RequestVerificationToken', $('input[name="__RequestVerificationToken"]').val());
+                                    var range = quill.getSelection(true);
+                                    $.ajax({
+                                        url: '@Url.Action("UploadContentImage")',
+                                        type: 'POST',
+                                        data: fd,
+                                        processData: false,
+                                        contentType: false,
+                                        success: function (res) {
+                                            if (res.success) {
+                                                quill.insertEmbed(range.index, 'image', res.url);
+                                                quill.setSelection(range.index + 1);
+                                            } else {
+                                                alert(res.message || 'Không thể tải ảnh lên.');
+                                            }
+                                        },
+                                        error: function () { alert('Không thể tải ảnh lên. Vui lòng thử lại.'); }
+                                    });
+                                };
+                            }
+                        }
+                    }
+                }
+            });
+                // Đồng bộ nội dung Quill sang textarea ẩn trước khi submit form
+                quill.on('text-change', function () {
+                    $('#newsContent').val(quill.root.innerHTML);
+                });
+            } catch (err) {
+                console.error('Không thể khởi tạo trình soạn thảo Quill:', err);
+                alert('Không thể tải trình soạn thảo nội dung. Vui lòng tải lại trang.');
+            }
+
+            var table;
+            try {
+                table = $('#newsTable').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: '@Url.Action("GetList")', type: 'POST',
+                    error: function (xhr) {
+                        console.error('Lỗi tải danh sách tin tức:', xhr.status, xhr.responseText);
+                        alert('Không thể tải danh sách tin tức. Vui lòng kiểm tra kết nối hoặc liên hệ quản trị viên.');
+                    }
+                },
+                columns: [
+                    {
+                        data: 'thumbnail', orderable: false,
+                        render: function (d) { return '<img src="' + d + '" style="width:64px;height:42px;object-fit:cover;border-radius:4px;" />'; }
+                    },
+                    { data: 'title' },
+                    { data: 'createdAt', orderable: false },
+                    {
+                        data: 'isActive', orderable: false,
+                        render: function (d) { return d ? '<span class="badge text-bg-success">Hiện</span>' : '<span class="badge text-bg-secondary">Ẩn</span>'; }
+                    },
+                    {
+                        data: 'id', orderable: false,
+                        render: function (id) {
+                            return '<button class="btn btn-sm btn-primary btn-edit-news" data-id="' + id + '"><i class="bi bi-pencil"></i></button> ' +
+                                   '<button class="btn btn-sm btn-danger btn-del-news" data-id="' + id + '"><i class="bi bi-trash"></i></button>';
+                        }
+                    }
+                ],
+                language: {
+                    url: 'https://cdn.datatables.net/plug-ins/1.13.11/i18n/vi.json'
+                }
+                });
+            } catch (err) {
+                console.error('Không thể khởi tạo bảng danh sách tin tức:', err);
+                alert('Không thể hiển thị danh sách tin tức. Vui lòng tải lại trang.');
+            }
+
+            $(document).on('click', '.btn-edit-news', function () {
+                var id = $(this).data('id');
+                $.get('@Url.Action("GetItem")', { id: id }, function (res) {
+                    $('#newsId').val(res.id);
+                    $('#newsTitle').val(res.title);
+                    $('#newsSummary').val(res.summary);
+                    setEditorContent(res.content);
+                    $('#newsIsActive').prop('checked', res.isActive);
+                    if (res.thumbnail) {
+                        $('#newsThumbnailPreview').attr('src', '/' + res.thumbnail).show();
+                    } else {
+                        $('#newsThumbnailPreview').hide();
+                    }
+                    $('#newsModalTitle').text('Sửa tin tức');
+                    newsModal.show();
+                });
+            });
+
+            $('#newsForm').on('submit', function (e) {
+                e.preventDefault();
+                if (!quill) {
+                    alert('Trình soạn thảo nội dung chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
+                    return;
+                }
+                $('#newsContent').val(quill.root.innerHTML);
+                if (quill.getText().trim() === '') {
+                    alert('Vui lòng nhập nội dung tin tức.');
+                    return;
+                }
+                var formData = new FormData(this);
+                // checkbox không tick sẽ không có trong FormData -> gán tay để backend nhận đúng false
+                if (!$('#newsIsActive').is(':checked')) {
+                    formData.set('isActive', 'false');
+                }
+                $.ajax({
+                    url: '@Url.Action("Save")',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            newsModal.hide();
+                            if (table) { table.ajax.reload(null, false); }
+                        } else {
+                            alert(res.message || 'Có lỗi xảy ra, vui lòng kiểm tra lại.');
+                        }
+                    },
+                    error: function () {
+                        alert('Không thể lưu tin tức. Vui lòng thử lại.');
+                    }
+                });
+            });
+
+            $(document).on('click', '.btn-del-news', function () {
+                var id = $(this).data('id');
+                if (!confirm('Bạn có chắc muốn xóa tin tức này?')) return;
+                $.ajax({
+                    url: '@Url.Action("Delete")',
+                    type: 'POST',
+                    data: {
+                        id: id,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (res) {
+                        if (res.success) {
+                            if (table) { table.ajax.reload(null, false); }
+                        } else {
+                            alert('Không thể xóa tin tức.');
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}

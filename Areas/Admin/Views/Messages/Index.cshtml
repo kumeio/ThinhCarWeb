@@ -1,0 +1,109 @@
+@model List<ContactMessage>
+@{
+    ViewData["Title"] = "Liên hệ khách hàng";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Danh sách yêu cầu liên hệ (@Model.Count)</h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover text-nowrap align-middle">
+            <thead>
+                <tr>
+                    <th>Trạng thái</th>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>Điện thoại</th>
+                    <th>Nội dung</th>
+                    <th>Trả lời</th>
+                    <th>Thời gian</th>
+                    <th style="width:180px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model)
+                {
+                    <tr>
+                        <td>
+                            @if (m.IsRead)
+                            {
+                                <span class="badge text-bg-secondary">Đã đọc</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-danger">Mới</span>
+                            }
+                            @if (!m.UserId.HasValue)
+                            {
+                                <br /><span class="badge text-bg-light text-muted mt-1" title="Khách gửi lúc chưa đăng nhập, không nhận được thông báo trong app.">Khách vãng lai</span>
+                            }
+                        </td>
+                        <td>@m.Name</td>
+                        <td><a href="mailto:@m.Email">@m.Email</a></td>
+                        <td>@m.Phone</td>
+                        <td style="max-width:280px;white-space:normal;">@m.Message</td>
+                        <td style="max-width:280px;white-space:normal;">
+                            @if (!string.IsNullOrWhiteSpace(m.Reply))
+                            {
+                                <span class="text-success">@m.Reply</span>
+                                <br /><small class="text-muted">@m.RepliedAt?.ToString("dd/MM/yyyy HH:mm")</small>
+                            }
+                            else
+                            {
+                                <span class="text-muted fst-italic">Chưa trả lời</span>
+                            }
+                        </td>
+                        <td>@m.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (!m.IsRead)
+                            {
+                                <form asp-action="MarkRead" asp-route-id="@m.Id" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-check2"></i> Đã đọc</button>
+                                </form>
+                            }
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#tc-reply-modal-@m.Id">
+                                <i class="bi bi-reply"></i> @(string.IsNullOrWhiteSpace(m.Reply) ? "Trả lời" : "Sửa trả lời")
+                            </button>
+                            <form asp-action="Delete" asp-route-id="@m.Id" method="post" style="display:inline;" onsubmit="return confirm('Xóa liên hệ này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+
+                            <div class="modal fade" id="tc-reply-modal-@m.Id" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <form asp-action="Reply" asp-route-id="@m.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Trả lời @m.Name</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body text-start">
+                                                <p class="text-muted" style="white-space:normal;">"@m.Message"</p>
+                                                @if (!m.UserId.HasValue)
+                                                {
+                                                    <p class="text-warning small">Khách này gửi lúc chưa đăng nhập nên sẽ không nhận được thông báo trong app — vui lòng liên hệ lại qua email/điện thoại.</p>
+                                                }
+                                                <textarea name="replyText" class="form-control" rows="4" placeholder="Nhập nội dung trả lời..." required>@m.Reply</textarea>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                                <button type="submit" class="btn btn-success">Gửi trả lời</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">Chưa có yêu cầu liên hệ nào.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

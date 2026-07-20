@@ -1,0 +1,80 @@
+@model User
+@{
+    ViewData["Title"] = "Chi tiết khách hàng";
+    var bookings = ViewBag.Bookings as List<Booking> ?? new List<Booking>();
+}
+
+<div class="card mb-3">
+    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h4 class="mb-1">@Model.FullName</h4>
+            <p class="text-muted mb-0">@Model.Email &middot; Đăng ký ngày @Model.CreatedAt.ToString("dd/MM/yyyy")</p>
+        </div>
+        <div>
+            @if (Model.IsLocked)
+            {
+                <span class="badge text-bg-danger">Tài khoản đã bị khóa</span>
+            }
+            else
+            {
+                <span class="badge text-bg-success">Tài khoản đang hoạt động</span>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Lịch sử đặt lịch / đặt cọc / thuê xe (@bookings.Count)</h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover text-nowrap align-middle">
+            <thead>
+                <tr>
+                    <th>Loại</th>
+                    <th>Xe</th>
+                    <th>Thời hạn / Ngày hẹn</th>
+                    <th>Trạng thái</th>
+                    <th>Thời gian gửi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in bookings)
+                {
+                    <tr>
+                        <td>
+                            @{
+                                var typeBadge = b.Type switch { "Purchase" => "text-bg-primary", "Rent" => "text-bg-success", _ => "text-bg-info" };
+                            }
+                            <span class="badge @typeBadge">@b.TypeLabel</span>
+                        </td>
+                        <td>@(b.Product?.Name ?? "(Xe đã bị xóa)")</td>
+                        <td>
+                            @if (b.Type == "Rent" && b.RentStartDate.HasValue && b.RentEndDate.HasValue)
+                            {
+                                @($"{b.RentStartDate.Value:dd/MM/yyyy} → {b.RentEndDate.Value:dd/MM/yyyy}")
+                            }
+                            else
+                            {
+                                @(b.PreferredDate?.ToString("dd/MM/yyyy HH:mm") ?? "-")
+                            }
+                        </td>
+                        <td>
+                            @{
+                                var statusBadge = b.Status switch { "Confirmed" => "text-bg-primary", "Completed" => "text-bg-success", "Cancelled" => "text-bg-secondary", _ => "text-bg-warning" };
+                            }
+                            <span class="badge @statusBadge">@b.StatusLabel</span>
+                        </td>
+                        <td>@b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                }
+                @if (bookings.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Khách hàng chưa có yêu cầu nào.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a asp-action="Index" class="btn btn-outline-secondary mt-3"><i class="bi bi-arrow-left"></i> Quay lại danh sách</a>
